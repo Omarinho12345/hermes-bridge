@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+bridge_log.jsonl
+bridge_token.txt
+shot_*.png
+*_backup*
+*_preauth*
+*.bak
+.DS_Store
+Thumbs.db
