@@ -162,8 +162,11 @@ async function tick() {
   setTimeout(tick, 600);
 }
 
+// v0.4.1: self-keepalive — an extension-API call every 20s resets Chrome's 30s
+//         service-worker idle timer, so the poll loop stays alive indefinitely.
 chrome.alarms.create("revive", { periodInMinutes: 1 });
 chrome.alarms.onAlarm.addListener(() => tick());
+setInterval(function(){ try { chrome.runtime.getPlatformInfo(function(){}); } catch (e) {} }, 20000);
 tick();
 chrome.runtime.onStartup.addListener(() => tick());
 chrome.runtime.onInstalled.addListener(() => tick());
