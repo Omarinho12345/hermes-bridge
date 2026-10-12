@@ -1,4 +1,4 @@
-// Hermes Bridge v0.4.0 - local control bridge (poll loop + chrome.debugger relay)
+// Hermes Bridge v0.4.2 - local control bridge (poll loop + chrome.debugger relay)
 // v0.2.0: "gesture" — batched human-like mouse path + click in ONE task.
 // v0.3.0: "open" — create a tab with no existing tab needed (chrome.tabs.create);
 //         "keys" — batched human-paced typing (keyDown/keyUp pairs in ONE task).
@@ -7,7 +7,7 @@
 //         X-Bridge-Token. A webpage can neither read the token nor send custom headers,
 //         so the bridge is unreachable from the web even while it runs.
 const SERVER = "http://127.0.0.1:8123";
-const VERSION = "0.4.0";
+const VERSION = "0.4.2";
 let attachedTab = -1;
 let busy = false;
 let TOKEN = "";
@@ -37,21 +37,47 @@ async function api(path, opts) {
   return r;
 }
 
+// v0.4.2: time-bounded debugger calls. A wedged tab renderer can make
+// chrome.debugger.attach()/sendCommand() hang forever, freezing the whole
+// poll loop (busy never clears, keepalive prevents idle-kill). Every debugger
+// call now races a timeout; a tab that times out is quarantined for 60s so
+// its tasks fail fast instead of re-hanging the loop.
+let badTabs = {};
+function withTimeout(p, ms, label) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("bridge-timeout:" + label)), ms))]);
+}
+function quarantine(tabId) { badTabs[tabId] = Date.now(); attachedTab = -1; }
+function isBad(tabId) {
+  const t = badTabs[tabId];
+  if (!t) return false;
+  if (Date.now() - t > 60000) { delete badTabs[tabId]; return false; }
+  return true;
+}
+
 async function cdp(tabId, method, params) {
+  if (isBad(tabId)) throw new Error("tab quarantined");
   try {
-    return await chrome.debugger.sendCommand({ tabId }, method, params || {});
+    return await withTimeout(chrome.debugger.sendCommand({ tabId }, method, params || {}), 12000, "sendCommand");
   } catch (e) {
-    try { await chrome.debugger.detach({ tabId }); } catch (e2) {}
-    await chrome.debugger.attach({ tabId }, "1.3");
-    attachedTab = tabId;
-    return await chrome.debugger.sendCommand({ tabId }, method, params || {});
+    quarantine(tabId);
+    try { await withTimeout(chrome.debugger.detach({ tabId }), 3000, "detach1"); } catch (e2) {}
+    try {
+      await withTimeout(chrome.debugger.attach({ tabId }, "1.3"), 5000, "attach");
+      attachedTab = tabId;
+      delete badTabs[tabId];
+      return await withTimeout(chrome.debugger.sendCommand({ tabId }, method, params || {}), 12000, "sendCommand2");
+    } catch (e3) {
+      quarantine(tabId);
+      throw e3;
+    }
   }
 }
 
 async function attachTo(tabId) {
+  if (isBad(tabId)) throw new Error("tab quarantined");
   if (attachedTab !== tabId) {
-    if (attachedTab !== -1) { try { await chrome.debugger.detach({ tabId: attachedTab }); } catch (e) {} }
-    await chrome.debugger.attach({ tabId }, "1.3");
+    if (attachedTab !== -1) { try { await withTimeout(chrome.debugger.detach({ tabId: attachedTab }), 3000, "detach"); } catch (e) {} }
+    await withTimeout(chrome.debugger.attach({ tabId }, "1.3"), 5000, "attach");
     attachedTab = tabId;
   }
 }

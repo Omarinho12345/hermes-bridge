@@ -95,7 +95,7 @@ bridge smarter for everyone.
 
 ## Status
 
-v0.4.0 — early and honest about it. Built and battle-tested in live sessions on
+v0.4.2 — early and honest about it. Built and battle-tested in live sessions on
 Windows + Chrome 116+: infinite scrolling, DM sending, logout/login flows, captcha walls.
 macOS/Linux: the core is portable (plain Python + the extension); only the optional
 keepalive helper is Windows-flavored. No packaged installer yet — deliberate, see
