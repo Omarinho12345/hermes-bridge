@@ -133,12 +133,24 @@ def cmd_look(tab, all_flag=False, json_mode=False):
             dis, ce, chk, occl, extra, e.get("text"), e.get("href")))
 
 
+def _raw_click(tab, x, y):
+    """Real trusted mouse click at viewport coords (CDP Input), no hand path."""
+    for t, buttons in (("mouseMoved", 0), ("mousePressed", 1), ("mouseReleased", 0)):
+        rr = cdp(tab, "Input.dispatchMouseEvent", {"type": t, "x": x, "y": y, "button": "left",
+                                                   "buttons": buttons, "clickCount": 1})
+        if isinstance(rr, dict) and rr.get("ok") is False:
+            raise RuntimeError("CLICK FAIL (%s): %s" % (t, json.dumps(rr)[:200]))
+        time.sleep(0.03)
+
+
 def cmd_click(tab, arg, hand=False):
     r = None
+    coords_only = False
     if isinstance(arg, str) and "," in arg and " " not in arg:
         try:
             x, y = _parse_xy(arg)
             r = {"ok": True, "rect": {"x": x, "y": y}, "text": "(coords)"}
+            coords_only = True
         except Exception:
             r = None  # not coords after all -> treat as element ref below
     if r is None:
@@ -157,6 +169,9 @@ def cmd_click(tab, arg, hand=False):
         if isinstance(g, dict) and g.get("ok") is False:
             raise RuntimeError("HAND CLICK FAIL: %s" % json.dumps(g)[:200])
         print("HAND CLICK:", json.dumps(g)[:160], "| target:", r.get("text"))
+    elif coords_only and cx is not None and cy is not None:
+        _raw_click(tab, cx, cy)
+        print("CLICKED (coords, real mouse) at", (cx, cy))
     else:
         print("CLICKED:", r.get("text"), "at", (cx, cy))
 

@@ -7,6 +7,8 @@
 - Agent CLI / MCP: the ACTIVE-tab default now skips `chrome://` tabs
   (new tab, extensions page) in favour of the first http tab.
 - Extension: touchEnd fix.
+- CLI: `click x,y` now dispatches a real CDP mouse click (previously a silent
+  no-op unless `--hand` was passed).
 
 ## v0.5.0
 
