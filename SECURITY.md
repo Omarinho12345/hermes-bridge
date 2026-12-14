@@ -15,6 +15,19 @@ the point — so the design is paranoid about *who can reach the bridge*, while 
 | no CORS headers, ever | webpage reads of `/result/<id>` | even if a request fires, the response is unreadable |
 | body cap (5 MB) | local memory abuse | — |
 
+## v0.5 notes (server 3.0) — trust model unchanged
+
+- `POST /call` (blocking queue+wait) is **token-gated and JSON-only** like every
+  other mutating endpoint; `/next?wait=` and `/result/<id>?wait=` are long-polls
+  over the same token-gated endpoints. No CORS headers are sent — unchanged.
+- Env overrides (`BRIDGE_PORT`, `BRIDGE_DIR`, `BRIDGE_RESULTS_MAX`,
+  `BRIDGE_LOG_MAX_MB`) only relocate the port/token/log/results; with `BRIDGE_DIR`
+  set, `bridge_token.txt`, `bridge_log.jsonl`, and saved screenshots live there
+  instead of beside the server.
+- Auto-screenshot save is unchanged: large `result.data` payloads are written
+  server-side as `shot_<id>.png` and replaced with a `saved` path.
+- Nothing in the trust boundary below changed in v0.5.
+
 ## The trust boundary
 
 **Same-machine processes are trusted.** Any process running as your user can read

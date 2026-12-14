@@ -9,3 +9,9 @@ shot_*.png
 *.bak
 .DS_Store
 Thumbs.db
+bridge_log.*.jsonl
+bridge_log.*.jsonl.gz
+agent/shots/
+tests/_touch_test.html
+tests/cli_shot.jpg
+tests/fake_bridge_8201_tasks.jsonl

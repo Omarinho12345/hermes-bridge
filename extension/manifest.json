@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Hermes Bridge",
-  "version": "0.4.2",
+  "version": "0.5.1",
   "description": "Local-only bridge: an AI agent runs devtools + human-like input on tabs you point it at, via 127.0.0.1 with token auth. Remove anytime from chrome://extensions.",
   "permissions": [
     "debugger",
     "tabs",
-    "alarms"
+    "alarms",
+    "storage"
   ],
   "host_permissions": [
     "http://127.0.0.1:8123/*"

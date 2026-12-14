@@ -3,15 +3,32 @@
 The operating manual for Hermes Bridge. Paste this into your agent's context before a task;
 pair it with the site map for the domain you're working on.
 
+## v0.5 quick reference
+
+- **tabId-first**: address tabs with `--tab N` (from `tabs`). Match patterns can't
+  express ports or `#fragments`, so `--tab` avoids those limits. With no `--tab`
+  and no match, the default tab is the **active http tab**.
+- **No auto-detach**: attachment is sticky across tabs and verbs. The extension
+  auto-detaches after 3 idle minutes; use `detach` explicitly when you want it off now.
+- **`wait` replaces polling loops**: `wait <sel>`, `wait --text X`, `wait --url X`,
+  `wait --gone sel`, `wait --ready` — the page waits; don't re-`eval` in a loop.
+- **`batch <file.json>`**: run a JSON list of low-level ops in one task.
+- **`shot`** auto-activates a background tab and restores the previous one afterwards.
+- **Touch**: `tap x,y`, `longpress x,y`, `swipe x1,y1 x2,y2`.
+- **MCP**: the same verbs are available as `mcp__bridge__look` / `mcp__bridge__click` /
+  `mcp__bridge__type` / … when the MCP server is configured (see README).
+
 ## The loop
 
 `look` → decide → act → verify → repeat.
 
 ```bash
 python agent/bridge.py open "https://example.com/"
-python agent/bridge.py look "*://*.example.com/*"      # numbered element map
-python agent/bridge.py click 12 --hand                 # act (hand = real mouse)
-python agent/bridge.py look "*://*.example.com/*"      # verify the page changed
+python agent/bridge.py tabs                          # get the tabId
+python agent/bridge.py look --tab 123                # numbered element map
+python agent/bridge.py click 12 --hand               # act (hand = real mouse)
+python agent/bridge.py wait ".done"                  # wait in-page, no polling loop
+python agent/bridge.py look --tab 123                # verify the page changed
 ```
 
 Rules that make this work:
@@ -58,7 +75,8 @@ Hard rules for the hand:
   boundary, screenshot at every boundary, and freeze-check timers (`two reads equal`).
   If a tab dies mid-run, the number survives in your log.
 - **Screenshots**: large frames are auto-saved server-side; the result payload contains a
-  `saved` path — read the FILE, never decode any inline placeholder.
+  `saved` path — read the FILE, never decode any inline placeholder. On a background
+  tab, `shot` auto-activates it, captures, and restores the previously active tab.
 - **State reads lie through overlays**: a modal's background still exposes the page text.
   Probe for the modal itself (`[role=dialog] input[type=password]`) instead of judging by
   body text.
@@ -69,7 +87,7 @@ Hard rules for the hand:
 2. `chrome://extensions` → Developer mode → Load unpacked → `extension/`.
 3. Keep `bridge_token.txt` private (server generates it; extension auto-handshakes).
 4. After ANY edit to `extension/sw.js`: click the reload icon for the extension —
-   unpacked extensions do not hot-reload. Verify with a ping (it returns the version).
+   unpacked extensions do not hot-reload. Verify with a ping (it returns the version — 0.5.1).
 
 ## Pitfalls (all observed live)
 
